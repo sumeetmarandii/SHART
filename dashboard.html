@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHART — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>"/>
+</head>
+<body class="page-app">
+<div class="crt"></div>
+<header id="topnav"></header>
+
+<main class="page">
+  <section class="dash-top card">
+    <div>
+      <h1 class="dash-greeting" id="greeting">GOOD EVENING!</h1>
+      <p class="dash-sub">PLAYER: <span id="dashUser">—</span></p>
+    </div>
+    <div class="coin-pill-big"><span class="coin-emoji">🪙</span><span id="dashCoins">0</span><span class="coin-unit">&nbsp;SHART COINS</span></div>
+  </section>
+
+  <section class="dash-actions">
+    <a href="create.html" class="btn btn-primary btn-lg">+ CREATE SHART</a>
+    <a href="earn.html" class="btn btn-secondary btn-lg">🪙 EARN COINS</a>
+  </section>
+
+  <section class="card sharts-section" id="sharts">
+    <div class="section-head">
+      <h2 class="section-title">MY SHARTS</h2>
+      <div class="tabs" id="shartTabs">
+        <button data-tab="created" class="tab active">CREATED</button>
+        <button data-tab="joined" class="tab">JOINED</button>
+        <button data-tab="completed" class="tab">COMPLETED</button>
+      </div>
+    </div>
+    <div id="shartList" class="shart-list"></div>
+  </section>
+</main>
+
+<nav id="bottomnav"></nav>
+<div id="toastRoot"></div>
+<script src="js/app.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

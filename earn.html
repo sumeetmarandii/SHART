@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHART — Earn Coins</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>"/>
+</head>
+<body class="page-app">
+<div class="crt"></div>
+<header id="topnav"></header>
+
+<main class="page">
+  <h1 class="page-title">EARN COINS</h1>
+  <p class="page-sub">FILL YOUR POCKETS, PLAYER. 🪙</p>
+
+  <section class="earn-grid">
+    <div class="card earn-card">
+      <div class="earn-icon">📤</div>
+      <h3 class="earn-title">SHARE A SHART</h3>
+      <p class="earn-desc">SHARE YOUR SHART LINK AND SPREAD THE FUN.</p>
+      <p class="earn-reward">+50 🪙 PER SHARE</p>
+      <button class="btn btn-primary btn-block" onclick="shareEarn()">SHARE NOW</button>
+    </div>
+    <div class="card earn-card">
+      <div class="earn-icon">🤝</div>
+      <h3 class="earn-title">INVITE A FRIEND</h3>
+      <p class="earn-desc">SEND A FRIEND TO SHART AND REAP THE REWARD.</p>
+      <p class="earn-reward">+250 🪙 PER DAY</p>
+      <button class="btn btn-secondary btn-block" id="inviteBtn" onclick="inviteFriend()">INVITE NOW</button>
+    </div>
+    <div class="card earn-card">
+      <div class="earn-icon">🎁</div>
+      <h3 class="earn-title">DAILY BONUS</h3>
+      <p class="earn-desc">CHECK IN EVERY DAY. FREE COINS, EASY.</p>
+      <p class="earn-reward">+25 🪙 PER DAY</p>
+      <button class="btn btn-primary btn-block" id="dailyBtn" onclick="claimDaily()">CLAIM BONUS</button>
+    </div>
+  </section>
+
+  <section class="card balance-card">
+    <p class="section-title">YOUR BALANCE</p>
+    <p class="balance-big">🪙 <span id="earnBalance">0</span> SHART COINS</p>
+  </section>
+</main>
+
+<nav id="bottomnav"></nav>
+<div id="toastRoot"></div>
+<script src="js/app.js"></script>
+<script src="js/auth.js"></script>
+<script>
+window.addEventListener("DOMContentLoaded",function(){
+  seedDemo();
+  if(!guardAuth("earn"))return;
+  renderEarn();
+});
+function renderEarn(){
+  var u=getCurrentUser();
+  document.getElementById("earnBalance").textContent=formatCoins(getBalance());
+  if(u.lastDaily===todayKey()){
+    var b=document.getElementById("dailyBtn");
+    b.disabled=true;b.textContent="CLAIMED TODAY ✓";
+  }
+  if(u.lastInvite===todayKey()){
+    var i=document.getElementById("inviteBtn");
+    i.disabled=true;i.textContent="INVITED TODAY ✓";
+  }
+}
+function claimDaily(){
+  var u=getCurrentUser();
+  if(u.lastDaily===todayKey())return toast("ALREADY CLAIMED TODAY — COME BACK TOMORROW.","info");
+  u.lastDaily=todayKey();setCurrentUser(u);
+  addTransaction("DAILY_BONUS",LEDGER_LABELS.DAILY_BONUS+" (+25)",25);
+  refreshCoinPills();
+  var b=document.getElementById("dailyBtn");b.disabled=true;b.textContent="CLAIMED TODAY ✓";
+  document.getElementById("earnBalance").textContent=formatCoins(getBalance());
+  toast("<b>+25 🪙</b> DAILY BONUS CREDITED!","ok");
+}
+function inviteFriend(){
+  var u=getCurrentUser();
+  if(u.lastInvite===todayKey())return toast("INVITE REWARD ALREADY CLAIMED TODAY.","info");
+  var link=buildLink("X7K92P");
+  var text="HEY! JOIN ME ON SHART 🪙 — FAST, FREE, FUN PREDICTIONS. "+link;
+  if(navigator.share){navigator.share({title:"SHART INVITE",text:text}).catch(function(){});}
+  else{navigator.clipboard.writeText(text).catch(function(){});toast("INVITE LINK COPIED TO CLIPBOARD!","info");}
+  u.lastInvite=todayKey();setCurrentUser(u);
+  addTransaction("REFERRAL_REWARD",LEDGER_LABELS.REFERRAL_REWARD+" (+250)",250);
+  refreshCoinPills();
+  var i=document.getElementById("inviteBtn");i.disabled=true;i.textContent="INVITED TODAY ✓";
+  document.getElementById("earnBalance").textContent=formatCoins(getBalance());
+  toast("<b>+250 🪙</b> REFERRAL REWARD CREDITED!","ok");
+}
+function shareEarn(){
+  const picks=getSharts();
+  if(!picks.length){toast("CREATE A SHART FIRST — NOTHING TO SHARE YET.","err");return;}
+  shareShart(picks[0].code,picks[0].name+" — "+picks[0].question);
+}
+</script>
+</body>
+</html>
