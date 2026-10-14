@@ -9,12 +9,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="css/style.css"/>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>"/>
+<meta name="theme-color" content="#101010"/>
+<script>
+(function(){try{var p=localStorage.getItem("shart_theme")||"system";var d=p==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p;document.documentElement.setAttribute("data-theme",d);document.documentElement.setAttribute("data-theme-pref",p);}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();
+</script>
 </head>
 <body class="page-auth">
 <div class="crt"></div>
 <main class="auth-wrap">
   <div class="auth-card card">
-    <a href="index.html" class="brand auth-brand">SHART_</a>
+    <a href="index.php" class="brand auth-brand">SHART_</a>
     <h1 class="auth-title">LOGIN</h1>
     <p class="auth-sub">WELCOME BACK, PLAYER.</p>
     <form id="loginForm" class="auth-form">
@@ -30,14 +34,14 @@
       <button type="submit" class="btn btn-primary btn-block btn-lg">ENTER ➜</button>
     </form>
     <button id="demoBtn" class="btn btn-ghost btn-block btn-sm">⚡ QUICKPLAY AS PLAYER01</button>
-    <p class="auth-alt">NEW HERE? <a href="signup.html">SIGN UP →</a></p>
+    <p class="auth-alt">NEW HERE? <a href="signup.php">SIGN UP →</a></p>
   </div>
 </main>
 <script src="js/app.js"></script>
 <script src="js/auth.js"></script>
 <script>
 window.addEventListener("DOMContentLoaded",function(){
-  if(ifAuthRedirect("dashboard.html"))return;
+  if(ifAuthRedirect("dashboard.php"))return;
   document.getElementById("loginForm").addEventListener("submit",function(e){
     e.preventDefault();
     doLogin(document.getElementById("username").value.trim(),document.getElementById("password").value);

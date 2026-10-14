@@ -410,3 +410,91 @@ body.booted .landing-hero{opacity:1;transform:none}
   .option-tile{font-size:19px}
   .room-head .room-deadline{width:100%}
 }
+
+/*============================================================
+   THEME — light / dark / system
+   Dark is the base palette (:root above). This block overrides
+   the variables for the light palette. The active theme is set
+   on <html data-theme="light|dark"> by js/app.js.
+============================================================*/
+[data-theme="light"]{
+  --bg:#f3f1e7; --bg-deep:#e7e4d4; --surface:#fffef7; --surface-2:#ecead9;
+  --border:#cdc9b4; --border-light:#a8a48c;
+  --primary:#0a9b46; --secondary:#a97a00; --accent:#e0116b; --text:#16160f;
+  --dim:#5f5c4a; --danger:#cf1f1f;
+  --glow-p:0 0 8px rgba(10,155,70,.35);
+  --glow-s:0 0 8px rgba(169,122,0,.3);
+  --glow-a:0 0 8px rgba(224,17,107,.3);
+  --shadow-px:4px 4px 0 rgba(0,0,0,.2);
+}
+/* soften CRT decorations on light backgrounds */
+[data-theme="light"] .crt{background:repeating-linear-gradient(0deg,rgba(0,0,0,.045) 0px,rgba(0,0,0,.045) 1px,transparent 1px,transparent 3px)}
+[data-theme="light"] .crt::after{background:radial-gradient(ellipse at center,transparent 62%,rgba(0,0,0,.09) 100%)}
+[data-theme="light"] .scanline{opacity:.5}
+[data-theme="light"] .field-input::placeholder{color:#6f6c5c}
+[data-theme="light"] .field-hint{color:#6f6c5c}
+
+/* ---------- theme toggle (floating) ---------- */
+.theme-toggle{
+  position:fixed;right:16px;bottom:18px;z-index:9400;
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--surface);color:var(--text);
+  border:3px solid var(--border-light);box-shadow:var(--shadow-px);
+  padding:9px 13px;font-family:var(--font-display);font-size:11px;letter-spacing:1px;
+  text-transform:uppercase;line-height:1;cursor:pointer;user-select:none;
+  transition:border-color .15s,color .15s,transform .06s,box-shadow .06s;
+}
+.theme-toggle:hover{border-color:var(--primary);color:var(--primary)}
+.theme-toggle:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(0,0,0,.2)}
+.theme-toggle .tt-icon{font-size:15px;line-height:1}
+@media (max-width:860px){.theme-toggle{bottom:78px;right:12px}}
+
+/*============================================================
+   MATCHUPS — admin fixed-odds bets (retro arcade)
+============================================================*/
+.mx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.mx-card{padding:20px}
+.mx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mx-head-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mx-cat{font-size:16px;color:var(--dim);letter-spacing:1px}
+.mx-code{font-family:var(--font-display);font-size:10px;letter-spacing:1px;color:var(--dim)}
+.mx-title{font-family:var(--font-display);font-size:clamp(12px,2.6vw,15px);letter-spacing:1px;color:var(--text);line-height:1.4;margin-bottom:6px;text-transform:uppercase}
+.mx-note{color:var(--dim);font-size:17px;margin-bottom:6px}
+.mx-deadline{color:var(--dim);font-size:16px;letter-spacing:1px;margin-bottom:14px}
+.mx-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mx-side{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:var(--bg-deep);border:3px solid var(--border);color:var(--text);
+  padding:16px 12px;text-align:center;cursor:pointer;
+  box-shadow:3px 3px 0 rgba(0,0,0,.7);transition:transform .08s,border-color .15s,box-shadow .15s;
+}
+.mx-side:hover:not(:disabled){border-color:var(--border-light);transform:translateY(-2px)}
+.mx-side:disabled{cursor:default;opacity:.85}
+.mx-side.picked{border-color:var(--primary);box-shadow:3px 3px 0 #000,var(--glow-p)}
+.mx-side.winner{border-color:var(--secondary);background:rgba(255,212,0,.08);box-shadow:3px 3px 0 #000,var(--glow-s)}
+.mx-side-label{font-size:19px;font-weight:600;letter-spacing:1px;line-height:1.2}
+.mx-odds{font-family:var(--font-display);font-size:13px;color:var(--secondary);letter-spacing:1px}
+.mx-side.picked .mx-odds{color:var(--primary)}
+.mx-side-meta{font-size:15px;color:var(--dim)}
+.mx-you{font-family:var(--font-display);font-size:9px;color:var(--primary);letter-spacing:1px}
+.mx-win{font-family:var(--font-display);font-size:9px;color:var(--secondary);letter-spacing:1px}
+.mx-yourbet{margin-top:12px;font-size:17px;color:var(--dim);letter-spacing:1px}
+.mx-yourbet b{color:var(--primary)}
+.mx-hint{margin-top:10px;font-size:16px;color:var(--dim);letter-spacing:1px}
+.mx-result{margin-top:14px;background:var(--bg-deep);border:3px solid var(--border);padding:12px 14px}
+.mx-result-win{border-color:var(--primary);box-shadow:var(--shadow-px),var(--glow-p)}
+.mx-result-cancelled{border-color:var(--danger)}
+.mx-result-line{font-size:18px;letter-spacing:1px}
+.mx-result-win .mx-result-line b{color:var(--primary)}
+.mx-you-won{color:var(--primary);font-size:20px;font-weight:600;text-shadow:var(--glow-p);margin-top:8px}
+.mx-you-lost{color:var(--dim);font-size:18px;margin-top:8px}
+.landing-mx-head{justify-content:center;margin-bottom:14px}
+.landing-mx-head .section-title{color:var(--secondary)}
+/* Keep landing matchups in a centered, contained column so cards line up
+   under the heading instead of stretching across the full-width hero. */
+.landing-matchups{width:100%;max-width:640px;margin:26px auto 0;text-align:center}
+.landing-matchups .mx-list{grid-template-columns:1fr;max-width:640px;margin:0 auto}
+.landing-matchups .mx-card{text-align:left}
+#mxPayoutPreview{color:var(--primary)}
+@media (max-width:520px){.mx-sides{grid-template-columns:1fr}}
+

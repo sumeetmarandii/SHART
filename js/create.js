@@ -2,7 +2,6 @@
    SHART create — validate, generate code, save, launch room
    ============================================================ */
 window.addEventListener("DOMContentLoaded",function(){
-  seedDemo();
   if(!guardAuth("create"))return;
   initCreateForm();
 });
@@ -38,7 +37,7 @@ function collectOptions(){
 }
 function showErr(msg){const el=document.getElementById("formError");if(el){el.textContent=msg;el.classList.remove("hidden");}}
 
-function submitCreate(){
+async function submitCreate(){
   const name=document.getElementById("name").value.trim();
   const question=document.getElementById("question").value.trim();
   const options=collectOptions();
@@ -60,20 +59,34 @@ function submitCreate(){
     if(dl<=Date.now()){showErr("DEADLINE MUST BE IN THE FUTURE.");return;}
   }
 
-  const shart={
-    code:generateCode(),
-    name:name,question:question,options:options,
-    entryCoins:entry,maxPlayers:maxPlayers,
-    deadline:deadlineVal?new Date(deadlineVal).getTime():null,
-    location:location||null,
-    verification:verification,status:"OPEN",
-    host:getCurrentUser().username,
-    createdAt:Date.now(),
-    predictions:{},result:null,winners:[],payouts:{},settledAt:null
-  };
-  const sharts=getSharts();sharts.push(shart);saveSharts(sharts);
-  const errEl=document.getElementById("formError");
-  if(errEl)errEl.classList.add("hidden");
-  toast('SHART LAUNCHED! CODE: <b>'+shart.code+'</b>','ok');
-  setTimeout(function(){location.href="shart.html?code="+shart.code;},650);
+  // Server is source of truth: create in MySQL so it shows in the
+  // DB + admin panel + every device. Local cache is only display.
+  showErr("");
+  const btn=document.querySelector('#createForm button[type="submit"]');
+  if(btn){btn.disabled=true;btn.textContent="LAUNCHING...";}
+  try{
+    const r=await apiPost("api/sharts.php",{
+      action:"create",name:name,question:question,options:options,
+      entryCoins:entry,maxPlayers:maxPlayers,
+      deadline:deadlineVal?new Date(deadlineVal).getTime():null,
+      location:location||null,verification:verification
+    });
+    if(!r.body||!r.body.ok){
+      showErr((r.body&&r.body.error)||"CREATE FAILED.");
+      if(btn){btn.disabled=false;btn.textContent="LAUNCH SHART ➜";}
+      if(r.status===401){setTimeout(function(){location.href="login.php?next="+encodeURIComponent("create.php");},800);}
+      return;
+    }
+    const sh=r.body.shart;
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
+    try{await syncShartsFromServer();}catch(e){}
+    const errEl=document.getElementById("formError");
+    if(errEl)errEl.classList.add("hidden");
+    toast('SHART LAUNCHED! CODE: <b>'+sh.code+'</b>','ok');
+    setTimeout(function(){location.href="shart.php?code="+sh.code;},650);
+  }catch(e){
+    showErr("SERVER UNREACHABLE — TRY AGAIN.");
+    if(btn){btn.disabled=false;btn.textContent="LAUNCH SHART ➜";}
+  }
 }

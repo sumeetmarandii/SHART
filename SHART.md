@@ -5,7 +5,7 @@
 **Name:** SHART\
 **Type:** Social Prediction Platform\
 **Initial version:** Frontend-only prototype\
-**Language:** HTML, CSS, JavaScript\
+**Language:** HTML, CSS, JavaScript, PHP, MySQL\
 **Theme:** Retro / arcade-inspired
 
 Shart is a social prediction platform where users create private
@@ -36,20 +36,22 @@ Primary: `#00FF66` - Secondary: `#FFD400` - Accent: `#FF3B81` - Text:
 
 ``` text
 SHART/
-├── index.html
-├── login.html
-├── signup.html
-├── dashboard.html
-├── create.html
-├── shart.html
-├── earn.html
-├── profile.html
+├── index.php
+├── login.php
+├── signup.php
+├── dashboard.php
+├── create.php
+├── shart.php
+├── earn.php
+├── profile.php
 ├── css/style.css
 ├── js/app.js
 ├── js/auth.js
 ├── js/dashboard.js
 ├── js/create.js
 ├── js/shart.js
+├── db/schema.sql
+├── db/db.php
 └── assets/
 ```
 
@@ -137,6 +139,26 @@ Bonus `+25 🪙`. Rewards can be simulated in the prototype.
 ### 10. Profile
 
 Username, current coins, recent transaction history, and Logout.
+
+### 11. Tournament Bets (Admin Matchups)
+
+Admin-created fixed-odds bets (e.g. sports tournaments). A **root admin**
+(`users.role = 'admin'`) creates a matchup with two sides and a fixed odds
+multiplier for each side. Users stake coins on either side.
+
+- **Payout** = `FLOOR(stake × odds)` on the winning side; losers forfeit the stake.
+- Users may change their bet while the matchup is `OPEN`; only the stake
+  difference is charged (switching sides is free).
+- Matchups appear on **`index.php`** (landing) and **`dashboard.php`**
+  under a **🏆 TOURNAMENT BETS** section with **OPEN** / **RESULTS** tabs.
+- Lifecycle: `OPEN → LOCKED → SETTLED` (or `→ CANCELLED → refunded`).
+- Ledger types: `MATCHUP_STAKE` (debit), `MATCHUP_WIN` (credit),
+  `MATCHUP_REFUND` (credit).
+- DB tables: `matchups`, `matchup_options` (odds per side), `matchup_bets`.
+- Admin APIs ready for the future admin panel (in `js/matchup.js`):
+  `createMatchup()`, `lockMatchup()`, `settleMatchup(id, side)`,
+  `cancelMatchup(id)`. Demo admin login: **`admin` / `admin123`**.
+
 
 ## Shart Lifecycle
 

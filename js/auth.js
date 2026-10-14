@@ -1,5 +1,5 @@
 /* ============================================================
-   SHART auth — signup, login, quick play, logout
+   SHART auth — server sessions rule (api/auth.php), local is cache
    ============================================================ */
 function ifAuthRedirect(page){
   if(isAuthed()){location.href=page;return true;}
@@ -8,51 +8,63 @@ function ifAuthRedirect(page){
 function nextUrl(){
   const n=urlParam("next");
   if(n){try{return decodeURIComponent(n);}catch(e){return n;}}
-  return "dashboard.html";
+  return "dashboard.php";
 }
-function setSession(username){
-  const tx=getTransactions();
-  if(!tx.some(t=>t.type==="WELCOME_BONUS")){
-    addTransaction("WELCOME_BONUS",LEDGER_LABELS.WELCOME_BONUS+" (+500)",500);
-  }
-  setCurrentUser({username:username,createdAt:Date.now()});
+async function setSession(username){
+  // Server is truth: refresh balance + sharts right after login.
+  try { await syncWalletFromServer(); } catch (e) {}
+  try { await syncShartsFromServer(); } catch (e) {}
+  const users=getUsers();
+  const rec=users[username]||{};
+  setCurrentUser({username:username,role:rec.role||"user",createdAt:Date.now()});
 }
 function showFormError(msg){
   const el=document.getElementById("formError");
   if(el){el.textContent=msg;el.classList.remove("hidden");}
 }
-function doLogin(username,password){
-  const users=getUsers();
-  const rec=users[username];
-  if(!rec){showFormError("ACCOUNT NOT FOUND — SIGN UP FIRST.");return;}
-  if(rec.password!==password){showFormError("WRONG PASSWORD, PAL. TRY AGAIN.");return;}
-  setSession(username);
-  location.href=nextUrl();
+async function doLogin(username,password){
+  username=(username||"").trim();
+  if(!username||!password){showFormError("ENTER USERNAME AND PASSWORD.");return;}
+  showFormError(""); // clear
+  try{
+    const r=await apiPost("api/auth.php",{action:"login",username:username,password:password});
+    if(!r.body || !r.body.ok){showFormError((r.body&&r.body.error)||"LOGIN FAILED.");return;}
+    const users=getUsers();
+    users[username]={username:username,createdAt:Date.now()};
+    setUsers(users);
+    setCurrentUser({username:username,role:(r.body.user&&r.body.user.role)||"user",createdAt:Date.now()});
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
+    try{await syncShartsFromServer();}catch(e){}
+    location.href=nextUrl();
+  }catch(e){showFormError("SERVER UNREACHABLE — TRY AGAIN.");}
 }
-function doSignup(username,password,confirm){
-  username=username.trim();
+async function doSignup(username,password,confirm){
+  username=(username||"").trim();
   if(username.length<3){showFormError("USERNAME MUST BE 3+ CHARACTERS.");return;}
   if(!/^[A-Za-z0-9_]+$/.test(username)){showFormError("USERNAME: LETTERS, NUMBERS, _ ONLY.");return;}
   if(password.length<4){showFormError("PASSWORD MUST BE 4+ CHARACTERS.");return;}
   if(password!==confirm){showFormError("PASSWORDS DON'T MATCH.");return;}
-  const users=getUsers();
-  if(users[username]){showFormError("USERNAME TAKEN — PICK ANOTHER.");return;}
-  users[username]={username:username,password:password,createdAt:Date.now()};
-  setUsers(users);
-  setSession(username);
-  location.href="dashboard.html";
-}
-function quickPlay(){
-  const users=getUsers();const name="player01";
-  if(!users[name]){
-    users[name]={username:name,password:"demo123",createdAt:Date.now()};
+  try{
+    const r=await apiPost("api/auth.php",{action:"signup",username:username,password:password});
+    if(!r.body || !r.body.ok){showFormError((r.body&&r.body.error)||"SIGNUP FAILED.");return;}
+    const users=getUsers();
+    users[username]={username:username,createdAt:Date.now()};
     setUsers(users);
-  }
-  setSession(name);
-  location.href="dashboard.html";
+    setCurrentUser({username:username,role:"user",createdAt:Date.now()});
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
+    try{await syncShartsFromServer();}catch(e){}
+    location.href="dashboard.php";
+  }catch(e){showFormError("SERVER UNREACHABLE — TRY AGAIN.");}
 }
-function doLogout(){
+async function quickPlay(){
+  // Demo account lives in the DB seed (player01 / demo123).
+  await doLogin("player01","demo123");
+}
+async function doLogout(){
+  try{await apiPost("api/auth.php",{action:"logout"});}catch(e){}
   localStorage.removeItem(LS.USER);
   toast("LOGGED OUT. SEE YOU, PLAYER. 👋","info");
-  setTimeout(function(){location.href="index.html";},500);
+  setTimeout(function(){location.href="index.php";},500);
 }

@@ -6,20 +6,55 @@ let selectedOption=null;
 let roomUser=null;
 
 window.addEventListener("DOMContentLoaded",function(){
-  seedDemo();
   if(!guardAuth("sharts"))return;
   initRoom();
 });
 
-function initRoom(){
+async function initRoom(){
   roomUser=getCurrentUser();
   const code=(urlParam("code")||"").toUpperCase();
   if(!code){showMissing();return;}
+  // Server is source of truth: fetch the room from MySQL.
+  try{
+    const r=await apiPost("api/sharts.php",{action:"get",code:code});
+    if(r.body&&r.body.ok&&r.body.shart){
+      current=r.body.shart;
+      upsertLocalShart(current);
+      autoLockIfExpired();
+      renderRoom();
+      return;
+    }
+  }catch(e){}
+  // Offline fallback: local cache.
   const sh=getSharts().find(function(s){return s.code===code;});
   if(!sh){showMissing();return;}
   current=sh;
   autoLockIfExpired();
   renderRoom();
+}
+
+/* Keep the local display cache in sync with a server shart. */
+function upsertLocalShart(sh){
+  try{
+    const list=getSharts();
+    const i=list.findIndex(function(s){return s.code===sh.code;});
+    if(i>=0)list[i]=sh;else list.push(sh);
+    saveSharts(list);
+  }catch(e){}
+}
+
+/* Refresh current room from the server after any action. */
+async function refreshRoom(){
+  if(!current)return null;
+  try{
+    const r=await apiPost("api/sharts.php",{action:"get",code:current.code});
+    if(r.body&&r.body.ok&&r.body.shart){
+      current=r.body.shart;
+      upsertLocalShart(current);
+      return current;
+    }
+  }catch(e){}
+  return null;
 }
 
 function autoLockIfExpired(){
@@ -126,7 +161,7 @@ function renderActions(){
       html+='<p class="pick-hint">'+(myPick?"SWITCH YOUR PICK — NO EXTRA COST.":"PICK AN OPTION TO JOIN.")+'</p>'+
         '<button class="btn btn-primary btn-lg btn-block" onclick="confirmJoin()"'+(selectedOption===null?" disabled":"")+'>'+
         (myPick?"UPDATE PICK":"JOIN THIS SHART")+' — 🪙 '+formatCoins(current.entryCoins)+'</button>'+
-        (broke?'<p class="lock-note">NOT ENOUGH COINS. <a href="earn.html">EARN MORE 🪙</a></p>':'');
+        (broke?'<p class="lock-note">NOT ENOUGH COINS. <a href="earn.php">EARN MORE 🪙</a></p>':'');
     }else if(current.status==="LOCKED"){
       html='<p class="lock-note">🔒 SHART IS LOCKED — PREDICTIONS FROZEN.'+
         (myPick?' YOUR PICK: <b>'+escapeHTML(myPick)+'</b>':' TOO LATE, PLAYER.')+'</p>';
@@ -171,76 +206,86 @@ function renderResult(){
     '<p class="result-note">🪙 '+formatCoins(pool)+' POOL → '+n+' WINNER'+(n===1?'':'S')+' → '+split+'</p>'+
   '</div>';
 }
-/* ---------- join / lock / settle / cancel ---------- */
+/* ---------- join / predict (server stakes the entry fee) ---------- */
 async function confirmJoin(){
   if(selectedOption===null)return;
   const pick=current.options[selectedOption];
-  const prev=currentPrediction();
-  if(pick===prev){toast("THAT'S ALREADY YOUR PICK.","info");return;}
-
-  const bal=getBalance();
-  if(!prev&&bal<current.entryCoins){
-    toast("NOT ENOUGH COINS — HEAD TO EARN.","err");
-    return;
-  }
   const confirmed=await openModal({
-    title:prev?"UPDATE YOUR PICK?":"JOIN THIS SHART?",
-    bodyHtml:'<p>'+escapeHTML(current.name)+'</p>'+
-      '<p>OPTION: <b class="highlight">'+escapeHTML(pick)+'</b></p>'+
-      (prev?'<p>FROM: <span class="dim">'+escapeHTML(prev)+'</span> — NO EXTRA COST.</p>':'<p>ENTRY: <b>🪙 '+formatCoins(current.entryCoins)+'</b></p><p>YOUR BALANCE: 🪙 '+formatCoins(bal)+'</p>'),
-    actions:[{label:prev?"YES, SWAP":"JOIN NOW",value:"ok",primary:true}]
+    title:"JOIN THIS SHART?",
+    bodyHtml:'<p>PICK: <b class="highlight">'+escapeHTML(pick)+'</b></p>'+
+      '<p>ENTRY: <b>'+formatCoins(current.entryCoins)+'</b> (STAKED NOW)</p>'+
+      '<p class="dim">SWITCHING YOUR PICK LATER IS FREE.</p>',
+    actions:[{label:"STAKE "+formatCoins(current.entryCoins),value:"ok",primary:true}]
   });
   if(confirmed!=="ok")return;
-
-  if(prev&&prev!==pick){
-    current.predictions[prev]=current.predictions[prev].filter(function(n){return n!==roomUser.username;});
-  }else if(!prev){
-    addTransaction("SHART_ENTRY",LEDGER_LABELS.SHART_ENTRY+" ("+current.code+")",-current.entryCoins);
-  }
-  if(!current.predictions[pick])current.predictions[pick]=[];
-  if(prev!==pick){
-    current.predictions[pick].push(roomUser.username);
+  try{
+    const r=await apiPost("api/sharts.php",{action:"join",code:current.code,option:selectedOption});
+    if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"JOIN FAILED."),"err");return;}
+    current=r.body.shart;upsertLocalShart(current);
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
     selectedOption=null;
-  }
-  const {players}=shartStats(current);
-  if(players>=current.maxPlayers)current.status="FULL";
-  onStateChange(prev?"PICK UPDATED!":"JOINED "+current.code+"! 🪙 -"+formatCoins(current.entryCoins));
+    refreshCoinPills();renderRoom();
+    toast("PREDICTION LOCKED IN! "+escapeHTML(pick),"ok");
+  }catch(e){toast("SERVER UNREACHABLE - TRY AGAIN.","err");}
 }
-
+async function switchPrediction(idx){
+  if(currentPrediction()===null||!joinable())return;
+  const opt=current.options[idx];
+  const confirmed=await openModal({
+    title:"SWITCH YOUR PICK?",
+    bodyHtml:'<p>TO: <b class="highlight">'+escapeHTML(opt)+'</b></p><p class="dim">FREE - NO EXTRA STAKE.</p>',
+    actions:[{label:"SWITCH PICK",value:"ok",primary:true}]
+  });
+  if(confirmed!=="ok")return;
+  try{
+    const r=await apiPost("api/sharts.php",{action:"join",code:current.code,option:idx});
+    if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"SWITCH FAILED."),"err");return;}
+    current=r.body.shart;upsertLocalShart(current);
+    selectedOption=null;
+    renderRoom();
+    toast("PICK SWITCHED TO "+escapeHTML(opt),"ok");
+  }catch(e){toast("SERVER UNREACHABLE - TRY AGAIN.","err");}
+}
 async function lockShart(){
   if(current.status==="LOCKED")return;
   const confirmed=await openModal({
-    title:"LOCK THIS SHART? 🔒",
+    title:"LOCK THIS SHART?",
     bodyHtml:"<p>ONCE LOCKED, NO ONE CAN JOIN OR CHANGE PREDICTIONS.</p><p>TILL THE RESULT, LOCK IS FINAL.</p>",
     actions:[{label:"LOCK IT",value:"ok",primary:true}]
   });
   if(confirmed!=="ok")return;
-  current.status="LOCKED";
-  onStateChange("SHART LOCKED! 🔒 PREDICTIONS FROZEN.");
+  try{
+    const r=await apiPost("api/sharts.php",{action:"lock",code:current.code});
+    if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"LOCK FAILED."),"err");return;}
+    current=r.body.shart;upsertLocalShart(current);
+    renderRoom();
+    toast("SHART LOCKED! PREDICTIONS FROZEN.","ok");
+  }catch(e){toast("SERVER UNREACHABLE - TRY AGAIN.","err");}
 }
-
 async function cancelShart(){
   const confirmed=await openModal({
-    title:"CANCEL THIS SHART? 🗑",
+    title:"CANCEL THIS SHART?",
     bodyHtml:"<p>ALL ENTRIES WILL BE REFUNDED TO PLAYERS.</p><p>THIS CANNOT BE UNDONE.</p>",
     actions:[{label:"CANCEL SHART",value:"ok",danger:true}]
   });
   if(confirmed!=="ok")return;
-  const wasIn=currentPrediction()!==null;
-  if(wasIn){
-    addTransaction("SHART_REFUND",LEDGER_LABELS.SHART_REFUND+" ("+current.code+")",current.entryCoins);
-  }
-  current.status="CANCELLED";
-  current.settledAt=Date.now();
-  onStateChange("SHART CANCELLED"+(wasIn?" — ENTRY REFUNDED 🪙":""));
+  try{
+    const r=await apiPost("api/sharts.php",{action:"cancel",code:current.code});
+    if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"CANCEL FAILED."),"err");return;}
+    current=r.body.shart;upsertLocalShart(current);
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
+    refreshCoinPills();renderRoom();
+    toast("SHART CANCELLED - ENTRIES REFUNDED.","ok");
+  }catch(e){toast("SERVER UNREACHABLE - TRY AGAIN.","err");}
 }
-
 async function declareResult(){
   const opts=current.options.map(function(o,i){
     return '<label class="radio-line"><input type="radio" name="winner" value="'+i+'" '+(i===0?"checked":"")+'/><span>'+escapeHTML(o)+'</span></label>';
   }).join("");
   const ans=await openModal({
-    title:"DECLARE THE WINNER 🏆",
+    title:"DECLARE THE WINNER",
     bodyHtml:'<div class="radio-stack">'+opts+'</div>',
     actions:[{label:"DECLARE RESULT",value:"ok",primary:true}]
   });
@@ -249,37 +294,17 @@ async function declareResult(){
   const idx=picked?parseInt(picked.value,10):0;
   settleShart(idx);
 }
-
-function settleShart(winIdx){
-  const winOpt=current.options[winIdx];
-  const winners=(current.predictions[winOpt]||[]).slice();
-  const {pool}=shartStats(current);
-  const n=winners.length;
-  const payouts={};
-  let per=0,rem=0;
-  if(n>0){
-    per=Math.floor(pool/n);
-    rem=pool-(per*n);
-  }
-  winners.forEach(function(name,i){payouts[name]=per+(i<rem?1:0);});
-
-  current.result=winIdx;
-  current.winners=winners;
-  current.payouts=payouts;
-  current.status="SETTLED";
-  current.settledAt=Date.now();
-
-  const you=roomUser?roomUser.username:null;
-  if(you){
-    if(n>0&&winners.includes(you)){
-      addTransaction("SHART_WIN",LEDGER_LABELS.SHART_WIN+" ("+current.code+")",payouts[you]);
-    }else if(n===0&&currentPrediction()){
-      addTransaction("SHART_REFUND",LEDGER_LABELS.SHART_REFUND+" ("+current.code+")",current.entryCoins);
-    }
-  }
-  onStateChange(n>0?"RESULT DECLARED — PAYOUTS SENT 🏆":"NO WINNERS — ALL ENTRIES REFUNDED");
+async function settleShart(winIdx){
+  try{
+    const r=await apiPost("api/sharts.php",{action:"settle",code:current.code,option:winIdx});
+    if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"SETTLE FAILED."),"err");return;}
+    current=r.body.shart;upsertLocalShart(current);
+    if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    try{await syncWalletFromServer();}catch(e){}
+    refreshCoinPills();renderRoom();
+    toast("RESULT DECLARED - PAYOUTS SENT.","ok");
+  }catch(e){toast("SERVER UNREACHABLE - TRY AGAIN.","err");}
 }
-
 /* ---------- share / copy ---------- */
 function shareRoom(){
   shareShart(current.code,current.name+" — "+current.question);
@@ -298,5 +323,5 @@ function findByCode(){
   if(!code){err.textContent="ENTER A CODE.";err.classList.remove("hidden");return;}
   const sh=getSharts().find(function(s){return s.code===code;});
   if(!sh){err.textContent="NO SHART FOUND WITH THAT CODE.";err.classList.remove("hidden");return;}
-  location.href="shart.html?code="+code;
+  location.href="shart.php?code="+code;
 }
