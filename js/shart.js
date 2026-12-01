@@ -317,11 +317,29 @@ function showMissing(){
   document.getElementById("roomMain").classList.add("hidden");
   document.getElementById("roomMissing").classList.remove("hidden");
 }
-function findByCode(){
+async function findByCode(){
   const code=document.getElementById("roomCodeFind").value.trim().toUpperCase();
   const err=document.getElementById("roomFindError");
   if(!code){err.textContent="ENTER A CODE.";err.classList.remove("hidden");return;}
-  const sh=getSharts().find(function(s){return s.code===code;});
+
+  // 1) Fast path: local display cache.
+  let sh=getSharts().find(function(s){return s.code===code;});
+
+  // 2) Server fallback: sharts created by other users live in MySQL, not this
+  //    browser's localStorage. Check the backend before giving up.
+  if(!sh){
+    try{
+      const r=await apiPost("api/sharts.php",{action:"get",code:code});
+      if(r.body&&r.body.ok&&r.body.shart){
+        sh=r.body.shart;
+        try{
+          const list=getSharts();
+          if(!list.find(function(s){return s.code===sh.code;})){list.push(sh);saveSharts(list);}
+        }catch(e){}
+      }
+    }catch(e){}
+  }
+
   if(!sh){err.textContent="NO SHART FOUND WITH THAT CODE.";err.classList.remove("hidden");return;}
   location.href="shart.php?code="+code;
 }

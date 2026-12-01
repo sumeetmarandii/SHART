@@ -155,11 +155,31 @@ function showJoinModal(){
   document.getElementById("joinCodeInput").focus();
 }
 function closeJoinModal(){document.getElementById("joinModal").classList.add("hidden");}
-function doJoin(){
+async function doJoin(){
   var code=document.getElementById("joinCodeInput").value.trim().toUpperCase();
   var err=document.getElementById("joinError");
   if(!code){err.textContent="ENTER A CODE.";err.classList.remove("hidden");return;}
+
+  // 1) Fast path: local display cache.
   var sh=getSharts().find(function(s){return s.code===code;});
+
+  // 2) Server fallback: a shart created by another user won't be in this
+  //    browser's localStorage yet. The PHP backend (MySQL) is the source of
+  //    truth, so check it before giving up.
+  if(!sh){
+    try{
+      var r=await apiPost("api/sharts.php",{action:"get",code:code});
+      if(r.body&&r.body.ok&&r.body.shart){
+        sh=r.body.shart;
+        // Warm the local cache so subsequent lookups are instant.
+        try{
+          var list=getSharts();
+          if(!list.find(function(s){return s.code===sh.code;})){list.push(sh);saveSharts(list);}
+        }catch(e){}
+      }
+    }catch(e){}
+  }
+
   if(!sh){err.textContent="NO SHART FOUND WITH THAT CODE.";err.classList.remove("hidden");return;}
   err.classList.add("hidden");
   if(!isAuthed()){location.href="login.php?next="+encodeURIComponent("shart.php?code="+code);return;}
