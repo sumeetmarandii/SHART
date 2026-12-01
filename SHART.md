@@ -99,8 +99,8 @@ Deadline, optional Location, Verification Method.
 Verification options: - Automatic - Host decides - Community consensus -
 Evidence - Multiple verification
 
-JavaScript validates the form, generates a code such as `X7K92P`, saves
-mock data, then opens the Shart Room.
+JavaScript validates the form, creates the shart through the API, then
+returns to the Dashboard.
 
 ### 6. Shart Room
 

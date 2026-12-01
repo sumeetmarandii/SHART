@@ -1,7 +1,7 @@
 /* ============================================================
    SHART core — storage, ledger, helpers, layout, toast, modal
    ============================================================ */
-const LS={USER:"shart_currentUser",USERS:"shart_users",TX:"shart_transactions",SHARTS:"shart_data",MATCHUPS:"shart_matchups"};
+const LS={USER:"shart_currentUser",USERS:"shart_users",TX:"shart_transactions",SHARTS:"shart_data",MATCHUPS:"shart_matchups",CSRF:"shart_csrf"};
 
 const LEDGER_LABELS={
   WELCOME_BONUS:"Welcome Bonus",
@@ -25,13 +25,22 @@ const VERIFY_META={
 };
 
 /* ---------- server sync (PHP sessions rule, localStorage is cache) ---------- */
-async function apiPost(path, data) {
-  const res = await fetch(path, {
+function getCsrfToken(){return localStorage.getItem(LS.CSRF)||"";}
+function setCsrfToken(token){
+  if(typeof token==="string"&&token!=="")localStorage.setItem(LS.CSRF,token);
+}
+async function apiPost(path, data, signal) {
+  const headers={'Content-Type':'application/json'};
+  const csrf=getCsrfToken();
+  if(csrf)headers['X-CSRF-TOKEN']=csrf;
+  const options={
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: headers,
     credentials: 'same-origin',
     body: JSON.stringify(data || {})
-  });
+  };
+  if(signal)options.signal=signal;
+  const res = await fetch(path, options);
   let body = null;
   try { body = await res.json(); } catch (e) { body = { ok: false, error: 'SERVER ERROR.' }; }
   if (!res.ok && body && body.ok !== false) body = { ok: false, error: 'REQUEST FAILED (' + res.status + ').' };

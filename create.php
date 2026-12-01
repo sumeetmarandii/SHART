@@ -43,7 +43,7 @@
         </label>
         <label class="field">
           <span class="field-label">MAX PLAYERS</span>
-          <input id="maxPlayers" type="number" class="field-input" min="2" max="50" value="10" required/>
+          <input id="maxPlayers" type="number" class="field-input" min="2" max="999999" value="10" required/>
         </label>
       </div>
       <label class="field">

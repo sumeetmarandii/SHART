@@ -7,7 +7,12 @@ function ifAuthRedirect(page){
 }
 function nextUrl(){
   const n=urlParam("next");
-  if(n){try{return decodeURIComponent(n);}catch(e){return n;}}
+  if(n){
+    try{
+      const target=new URL(n,location.origin);
+      if(target.origin===location.origin)return target.pathname.replace(/^\/+/,"")+target.search+target.hash;
+    }catch(e){}
+  }
   return "dashboard.php";
 }
 async function setSession(username){
@@ -34,6 +39,7 @@ async function doLogin(username,password){
     setUsers(users);
     setCurrentUser({username:username,role:(r.body.user&&r.body.user.role)||"user",createdAt:Date.now()});
     if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    if(typeof r.body.csrf==="string")setCsrfToken(r.body.csrf);
     try{await syncWalletFromServer();}catch(e){}
     try{await syncShartsFromServer();}catch(e){}
     location.href=nextUrl();
@@ -53,9 +59,10 @@ async function doSignup(username,password,confirm){
     setUsers(users);
     setCurrentUser({username:username,role:"user",createdAt:Date.now()});
     if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    if(typeof r.body.csrf==="string")setCsrfToken(r.body.csrf);
     try{await syncWalletFromServer();}catch(e){}
     try{await syncShartsFromServer();}catch(e){}
-    location.href="dashboard.php";
+    location.href=nextUrl();
   }catch(e){showFormError("SERVER UNREACHABLE — TRY AGAIN.");}
 }
 async function quickPlay(){
@@ -65,6 +72,7 @@ async function quickPlay(){
 async function doLogout(){
   try{await apiPost("api/auth.php",{action:"logout"});}catch(e){}
   localStorage.removeItem(LS.USER);
+  localStorage.removeItem(LS.CSRF);
   toast("LOGGED OUT. SEE YOU, PLAYER. 👋","info");
   setTimeout(function(){location.href="index.php";},500);
 }

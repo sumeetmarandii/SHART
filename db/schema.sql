@@ -200,6 +200,7 @@ CREATE TABLE `matchups` (
   `stake_min`      INT UNSIGNED NOT NULL DEFAULT 25,
   `deadline`       DATETIME     DEFAULT NULL,
   `created_by`     INT UNSIGNED NOT NULL,          -- admin user id
+  `admin_only`     TINYINT(1)   NOT NULL DEFAULT 0,-- 1 = hidden from regular users (admin panel only)
   `result_side`    TINYINT      DEFAULT NULL,      -- winning side index (0-based), set at settle
   `created_at`     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `settled_at`     TIMESTAMP    NULL DEFAULT NULL,

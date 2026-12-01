@@ -12,6 +12,13 @@ $action = strtolower(trim($in['action'] ?? ''));
 $u = player_require_json();
 $uid = (int)$u['id'];
 
+// CSRF protection for state-changing actions (balance is read-only).
+if ($action !== 'balance' && !player_csrf_ok()) {
+    http_response_code(403);
+    echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+    exit;
+}
+
 if ($action === 'balance') {
     $stmt = db()->prepare('SELECT id, type, label, amount, created_at FROM transactions WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 100');
     $stmt->execute([$uid]);

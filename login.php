@@ -41,7 +41,9 @@
 <script src="js/auth.js"></script>
 <script>
 window.addEventListener("DOMContentLoaded",function(){
-  if(ifAuthRedirect("dashboard.php"))return;
+  var next=urlParam("next");
+  if(next)document.querySelector(".auth-alt a").href="signup.php?next="+encodeURIComponent(next);
+  if(ifAuthRedirect(nextUrl()))return;
   document.getElementById("loginForm").addEventListener("submit",function(e){
     e.preventDefault();
     doLogin(document.getElementById("username").value.trim(),document.getElementById("password").value);

@@ -74,17 +74,13 @@ async function submitCreate(){
     if(!r.body||!r.body.ok){
       showErr((r.body&&r.body.error)||"CREATE FAILED.");
       if(btn){btn.disabled=false;btn.textContent="LAUNCH SHART ➜";}
-      if(r.status===401){setTimeout(function(){location.href="login.php?next="+encodeURIComponent("create.php");},800);}
+      if(r.status===401){setTimeout(function(){window.location.href="login.php?next="+encodeURIComponent("create.php");},800);}
       return;
     }
-    const sh=r.body.shart;
     if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
-    try{await syncWalletFromServer();}catch(e){}
-    try{await syncShartsFromServer();}catch(e){}
     const errEl=document.getElementById("formError");
     if(errEl)errEl.classList.add("hidden");
-    toast('SHART LAUNCHED! CODE: <b>'+sh.code+'</b>','ok');
-    setTimeout(function(){location.href="shart.php?code="+sh.code;},650);
+    window.location.href="dashboard.php";
   }catch(e){
     showErr("SERVER UNREACHABLE — TRY AGAIN.");
     if(btn){btn.disabled=false;btn.textContent="LAUNCH SHART ➜";}

@@ -159,6 +159,7 @@ async function doJoin(){
   var code=document.getElementById("joinCodeInput").value.trim().toUpperCase();
   var err=document.getElementById("joinError");
   if(!code){err.textContent="ENTER A CODE.";err.classList.remove("hidden");return;}
+  if(!isAuthed()){location.href="login.php?next="+encodeURIComponent("shart.php?code="+code);return;}
 
   // 1) Fast path: local display cache.
   var sh=getSharts().find(function(s){return s.code===code;});
@@ -182,7 +183,6 @@ async function doJoin(){
 
   if(!sh){err.textContent="NO SHART FOUND WITH THAT CODE.";err.classList.remove("hidden");return;}
   err.classList.add("hidden");
-  if(!isAuthed()){location.href="login.php?next="+encodeURIComponent("shart.php?code="+code);return;}
   location.href="shart.php?code="+code;
 }
 </script>

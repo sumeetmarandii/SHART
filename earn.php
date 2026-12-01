@@ -91,6 +91,7 @@ async function claimDaily(){
     const r=await apiPost("api/wallet.php",{action:"daily"});
     if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"CLAIM FAILED."),"info");return;}
     if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    addTransaction("DAILY_BONUS","Daily Bonus (+25)",25);
     try{await syncWalletFromServer();}catch(e){}
     refreshCoinPills();
     var b=document.getElementById("dailyBtn");b.disabled=true;b.textContent="CLAIMED TODAY \u2713";
@@ -107,6 +108,7 @@ async function inviteFriend(){
     const r=await apiPost("api/wallet.php",{action:"invite"});
     if(!r.body||!r.body.ok){toast(escapeHTML((r.body&&r.body.error)||"EARN FAILED."),"info");return;}
     if(typeof r.body.balance==="number")setCachedBalance(r.body.balance);
+    addTransaction("REFERRAL_REWARD","Referral Reward (+250)",250);
     try{await syncWalletFromServer();}catch(e){}
     refreshCoinPills();
     var i=document.getElementById("inviteBtn");i.disabled=true;i.textContent="INVITED TODAY \u2713";

@@ -90,6 +90,11 @@ if ($action === 'get') {
 }
 /* ---------- CREATE: host a shart ---------- */
 if ($action === 'create') {
+    if (!player_csrf_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+        exit;
+    }
     $u = player_require_json();
     $uid = (int)$u['id'];
     $name = trim($in['name'] ?? '');
@@ -126,8 +131,8 @@ if ($action === 'create') {
     if ($entry < 25) {
         shart_json_error('ENTRY MUST BE AT LEAST 25 SHART COINS.');
     }
-    if ($maxPlayers < 2 || $maxPlayers > 50) {
-        shart_json_error('MAX PLAYERS MUST BE 2-50.');
+    if ($maxPlayers < 2) {
+        shart_json_error('MAX PLAYERS MUST BE AT LEAST 2.');
     }
     $allowedV = ['automatic', 'host', 'community', 'evidence', 'multiple'];
     if (!in_array($verification, $allowedV, true)) {
@@ -168,6 +173,11 @@ if ($action === 'create') {
 }
 /* ---------- JOIN: pick a side, stake the entry fee ---------- */
 if ($action === 'join') {
+    if (!player_csrf_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+        exit;
+    }
     $u = player_require_json();
     $uid = (int)$u['id'];
     $code = strtoupper(trim($in['code'] ?? ''));
@@ -240,6 +250,11 @@ if ($action === 'join') {
 }
 /* ---------- LOCK: host freezes predictions ---------- */
 if ($action === 'lock') {
+    if (!player_csrf_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+        exit;
+    }
     $u = player_require_json();
     $code = strtoupper(trim($in['code'] ?? ''));
     $rowStmt = db()->prepare('SELECT id, host_id, status FROM sharts WHERE code = ? LIMIT 1');
@@ -261,6 +276,11 @@ if ($action === 'lock') {
 
 /* ---------- CANCEL: host refunds every entry ---------- */
 if ($action === 'cancel') {
+    if (!player_csrf_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+        exit;
+    }
     $u = player_require_json();
     $code = strtoupper(trim($in['code'] ?? ''));
     $rowStmt = db()->prepare('SELECT id, host_id, status, entry_coins FROM sharts WHERE code = ? LIMIT 1');
@@ -284,7 +304,7 @@ if ($action === 'cancel') {
         foreach ($ps->fetchAll() as $p) {
             $ref->execute([(int)$p['user_id'], 'Shart Refund (' . $code . ')', (int)$row['entry_coins'], $sid]);
         }
-        db()->prepare('UPDATE sharts SET status=' . chr(39) . 'CANCELLED' . chr(39) . ', settled_at=NOW() WHERE id=?')->execute([$sid]);
+        db()->prepare("UPDATE sharts SET status='CANCELLED', settled_at=NOW() WHERE id=?")->execute([$sid]);
         db()->commit();
     } catch (Throwable $ex) {
         if (db()->inTransaction()) {
@@ -297,6 +317,11 @@ if ($action === 'cancel') {
 }
 /* ---------- SETTLE: host declares winner, pool splits ---------- */
 if ($action === 'settle') {
+    if (!player_csrf_ok()) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'CSRF TOKEN INVALID.']);
+        exit;
+    }
     $u = player_require_json();
     $code = strtoupper(trim($in['code'] ?? ''));
     $optIdx = (int)($in['option'] ?? -1);

@@ -29,6 +29,7 @@
 
   <section class="dash-actions">
     <a href="create.php" class="btn btn-primary btn-lg">+ CREATE SHART</a>
+    <!-- <button class="btn btn-secondary btn-lg" onclick="showJoinModal()" hidden>JOIN SHART</button> -->
     <a href="earn.php" class="btn btn-secondary btn-lg">🪙 EARN COINS</a>
   </section>
 
@@ -118,8 +119,91 @@
 
 <nav id="bottomnav"></nav>
 <div id="toastRoot"></div>
+
+<!-- JOIN MODAL -->
+<div class="modal-backdrop hidden" id="joinModal">
+  <div class="modal">
+    <h2 class="modal-title">JOIN A SHART</h2>
+    <p class="modal-sub">ENTER THE CODE FROM YOUR FRIEND.</p>
+    <input id="joinCodeInput" class="field-input code-input" maxlength="6" placeholder="X7K92P" autocomplete="off"/>
+    <p class="form-error hidden" id="joinError"></p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeJoinModal()">BACK</button>
+      <button class="btn btn-primary" id="joinGoBtn" onclick="doJoinFromDashboard()">GO ➜</button>
+    </div>
+  </div>
+</div>
+
 <script src="js/app.js"></script>
 <script src="js/matchup.js"></script>
 <script src="js/dashboard.js"></script>
+<script>
+function showJoinModal(){
+  var modal=document.getElementById("joinModal");
+  modal.classList.remove("hidden");
+  document.getElementById("joinCodeInput").value = "";
+  document.getElementById("joinError").classList.add("hidden");
+  document.getElementById("joinGoBtn").disabled = false;
+  document.getElementById("joinGoBtn").textContent = "GO ➜";
+  document.getElementById("joinCodeInput").focus();
+}
+function closeJoinModal(){
+  document.getElementById("joinModal").classList.add("hidden");
+}
+// Close modal when clicking the backdrop (outside the modal card).
+document.getElementById("joinModal").addEventListener("click",function(e){
+  if(e.target === e.currentTarget){closeJoinModal();}
+});
+// Close modal on ESC key.
+document.addEventListener("keydown",function(e){
+  if(e.key === "Escape" && !document.getElementById("joinModal").classList.contains("hidden")){
+    closeJoinModal();
+  }
+});
+async function doJoinFromDashboard(){
+  var btn=document.getElementById("joinGoBtn");
+  var code=document.getElementById("joinCodeInput").value.trim().toUpperCase();
+  var err=document.getElementById("joinError");
+  if(!code){err.textContent="ENTER A CODE.";err.classList.remove("hidden");return;}
+  err.classList.add("hidden");
+  // Loading state: disable button so repeated clicks don't freeze/stack requests.
+  btn.disabled = true;
+  btn.textContent = "JOINING...";
+  // 8s timeout so the UI never appears frozen if the server is slow/unreachable.
+  var controller = new AbortController();
+  var timeout = setTimeout(function(){controller.abort();}, 8000);
+  try{
+    var r=await apiPost("api/sharts.php",{action:"get",code:code},controller.signal);
+    clearTimeout(timeout);
+    if(r.body&&r.body.ok&&r.body.shart){
+      closeJoinModal();
+      // Show success toast before redirect
+      toast('JOINED SHART! CODE: <b>'+code+'</b>','ok');
+      // Redirect to shart room immediately
+      location.href="shart.php?code="+code;
+      return;
+    }
+    var msg = (r.body && r.body.error) || "NO SHART FOUND.";
+    err.textContent = msg; err.classList.remove("hidden");
+  }catch(e){
+    err.textContent = e.name === 'AbortError' ? "REQUEST TIMED OUT — TRY AGAIN." : "SERVER UNREACHABLE — TRY AGAIN.";
+    err.classList.remove("hidden");
+  }finally{
+    clearTimeout(timeout);
+    btn.disabled = false;
+    btn.textContent = "GO ➜";
+  }
+  // Fallback: check local cache if server lookup failed.
+  try{
+    var sh=getSharts().find(function(s){return s.code===code;});
+    if(sh){
+      closeJoinModal();
+      toast('JOINED SHART! CODE: <b>'+code+'</b>','ok');
+      // Redirect to shart room immediately
+      location.href="shart.php?code="+code;
+    }
+  }catch(e){}
+}
+</script>
 </body>
 </html>

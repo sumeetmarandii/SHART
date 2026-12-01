@@ -15,7 +15,7 @@ if ($action === 'signup') {
         exit;
     }
     $u = player_user();
-    echo json_encode(['ok' => true, 'message' => $msg, 'user' => ['id' => $u['id'], 'username' => $u['username'], 'role' => $u['role']], 'balance' => player_balance((int)$u['id'])]);
+    echo json_encode(['ok' => true, 'message' => $msg, 'user' => ['id' => $u['id'], 'username' => $u['username'], 'role' => $u['role']], 'balance' => player_balance((int)$u['id']), 'csrf' => player_csrf_token()]);
     exit;
 }
 
@@ -27,7 +27,7 @@ if ($action === 'login') {
         exit;
     }
     $u = player_user();
-    echo json_encode(['ok' => true, 'message' => $msg, 'user' => ['id' => $u['id'], 'username' => $u['username'], 'role' => $u['role']], 'balance' => player_balance((int)$u['id'])]);
+    echo json_encode(['ok' => true, 'message' => $msg, 'user' => ['id' => $u['id'], 'username' => $u['username'], 'role' => $u['role']], 'balance' => player_balance((int)$u['id']), 'csrf' => player_csrf_token()]);
     exit;
 }
 

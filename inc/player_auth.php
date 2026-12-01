@@ -193,3 +193,18 @@ function player_gen_code(string $table = 'sharts', string $col = 'code'): string
     } while ($stmt->fetchColumn());
     return $code;
 }
+
+/** CSRF token (one per session). */
+function player_csrf_token(): string
+{
+    if (empty($_SESSION['player_csrf'])) {
+        $_SESSION['player_csrf'] = bin2hex(random_bytes(16));
+    }
+    return $_SESSION['player_csrf'];
+}
+
+function player_csrf_ok(): bool
+{
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? $_POST['csrf'] ?? '';
+    return $provided !== '' && hash_equals($_SESSION['player_csrf'] ?? '', $provided);
+}
